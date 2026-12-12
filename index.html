@@ -1444,11 +1444,25 @@ function gbItem(it){
   let img=(v.imageLinks&&(v.imageLinks.thumbnail||v.imageLinks.smallThumbnail))||'';
   img=img.replace(/^http:/,'https:').replace('&edge=curl','').replace(/zoom=\d/,'zoom=2');
   return{title:(v.title||'')+(v.subtitle?': '+v.subtitle:''),author:(v.authors||[]).join(', '),pages:v.pageCount>0?v.pageCount:null,descr:plain(v.description).slice(0,3000),isbn,img,year:String(v.publishedDate||'').slice(0,4)}}
-async function gbSearch(q,max){
+async function gbOnly(q,max){
   const u=GB_URL+'?q='+encodeURIComponent(q)+'&maxResults='+(max||8)+'&printType=books&fields='+encodeURIComponent('items(id,volumeInfo(title,subtitle,authors,pageCount,description,industryIdentifiers,imageLinks,publishedDate))')+(CFG.googleKey?'&key='+encodeURIComponent(CFG.googleKey):'');
   const r=await fetch(u);
-  if(!r.ok)throw Object.assign(new Error('HTTP '+r.status),{status:r.status});
+  if(!r.ok){let m='';try{m=((await r.json()).error||{}).message||''}catch(e){}throw Object.assign(new Error(m||('HTTP '+r.status)),{status:r.status})}
   return((await r.json()).items||[]).map(gbItem).filter(x=>x.title)}
+/* backup source: Open Library (free, no key) */
+async function olSearch(q,max){
+  const m=/^intitle:(.*?)(?: inauthor:(.*))?$/.exec(q);
+  const p=new URLSearchParams(m?{title:m[1],...(m[2]?{author:m[2]}:{})}:{q});
+  p.set('limit',String(max||8));p.set('fields','title,author_name,number_of_pages_median,isbn,cover_i,first_publish_year');
+  const r=await fetch('https://openlibrary.org/search.json?'+p);
+  if(!r.ok)throw Object.assign(new Error('HTTP '+r.status),{status:r.status});
+  return((await r.json()).docs||[]).map(d=>({title:d.title||'',author:(d.author_name||[]).slice(0,2).join(', '),pages:d.number_of_pages_median>0?d.number_of_pages_median:null,descr:'',
+    isbn:(d.isbn||[]).find(x=>x.length===13)||(d.isbn||[])[0]||'',img:d.cover_i?'https://covers.openlibrary.org/b/id/'+d.cover_i+'-M.jpg':'',year:String(d.first_publish_year||'')})).filter(x=>x.title)}
+async function gbSearch(q,max){
+  let first=null;
+  try{const l=await gbOnly(q,max);if(l.length)return l;first=[]}catch(e){first=e}
+  try{const l=await olSearch(q,max);if(l.length||Array.isArray(first))return l}catch(e2){}
+  if(Array.isArray(first))return first;throw first}
 const norm=t=>String(t||'').toLowerCase().replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
 function bestHit(list,b){const t=norm(b.title);return list.find(x=>norm(x.title)===t)||list.find(x=>norm(x.title).startsWith(t)||t.startsWith(norm(x.title)))||list[0]}
 async function enrich(b){
@@ -1484,7 +1498,7 @@ async function gRun(){
       const t=document.createElement('span');t.className='gt';const n=document.createElement('b');n.textContent=h.title;const m=document.createElement('small');m.textContent=[h.author,h.pages?h.pages+' pages':'',h.year].filter(Boolean).join(' · ');t.append(n,m);
       b.append(im,t);b.onclick=()=>{gPick(h);r.hidden=true};r.append(b)});
     r.hidden=false;
-  }catch(e){if(my!==gSeq)return;gMsg(e.status===429||e.status===403?'Search is busy right now. Try again in a minute.':'Could not reach the book search. You can type the details yourself.')}}
+  }catch(e){if(my!==gSeq)return;gMsg('Book search is not working: '+(e.message||'network error')+'. You can type the details yourself.')}}
 function gPick(h){
   $('#fTitle').value=h.title;$('#fAuthor').value=h.author;$('#fPages').value=h.pages||'';
   draft.title=h.title;draft.author=h.author;draft.pages=h.pages;draft.isbn=h.isbn;
