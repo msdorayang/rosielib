@@ -57,6 +57,7 @@ button,select,textarea,input{font:inherit;color:inherit}
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="mk" viewBox="0 0 32 24"><circle cx="16" cy="5.8" r="4.4"/><circle cx="21.9" cy="10.1" r="4.4"/><circle cx="19.6" cy="17" r="4.4"/><circle cx="12.4" cy="17" r="4.4"/><circle cx="10.1" cy="10.1" r="4.4"/><circle cx="16" cy="12" r="3" fill="#ffe66d"/></symbol></svg>
   <div class="brand"><svg class="mark" width="32" height="24" aria-hidden="true"><use href="#mk"/></svg><h1>RosieLib</h1><span class="tag">little library for little one</span></div>
   <div class="tools">
+    <div class="sbox"><input id="qs" type="search" placeholder="Search books" aria-label="Search the shelf and wishlist" autocomplete="off" enterkeyhint="search"><div class="qres" id="qRes" role="listbox" hidden></div></div>
     <select id="sort" hidden aria-hidden="true" tabindex="-1">
       <option value="status">By status</option><option value="age">By age group</option><option value="list">In the order added</option>
       <option value="colour">By spine colour</option><option value="author">By author</option><option value="series">By cover design</option>
@@ -727,6 +728,23 @@ canvas.th.pic{width:44px;height:44px;border-radius:8px;box-shadow:none}
 .desc{font-size:13px;line-height:1.5;max-height:9em;overflow:auto;margin:10px 0 0;white-space:pre-line;color:#4a443c}
 .wrow img{width:38px;height:54px;object-fit:cover;border-radius:4px;flex:none}
 .wrow .wt{flex:1}
+.sbox{position:relative}
+#qs{width:190px;height:44px;padding:0 16px;border:2px solid rgba(74,63,92,.45);border-radius:22px 18px 22px 17px/18px 22px 17px 22px;background:var(--field);color:var(--ink);font:500 14px Fredoka,sans-serif;transition:width .2s}
+#qs:focus{width:250px;outline:0;border-color:var(--acc-ink)}
+#qs::placeholder{color:var(--mute)}
+.qres{position:absolute;right:0;top:52px;z-index:9;width:min(340px,calc(100vw - 32px));max-height:60vh;overflow:auto;background:var(--field);color:var(--ink);border:2px solid var(--line);border-radius:18px;padding:6px;box-shadow:0 14px 34px rgba(74,63,92,.28)}
+.qres .hint{margin:0;padding:10px 12px;color:var(--mute)}
+.qr{display:grid;gap:1px;width:100%;text-align:left;border:0;background:none;padding:8px 12px;border-radius:12px;cursor:pointer;color:inherit;font:inherit}
+.qr:hover,.qr:focus-visible{background:color-mix(in srgb,var(--acc-ink) 16%,transparent);outline:0}
+.qr b{font-weight:600;font-size:14px}.qr small{color:var(--mute);font-size:12px}.qr .st{font-size:12px;font-weight:600;color:var(--acc-ink)}
+@media(max-width:640px){
+  .brand .tag{display:none}
+  #qs{width:44px;padding:0;color:transparent;cursor:pointer;background:var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23a78bb8' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6'/%3E%3Cpath d='M15 15l5 5'/%3E%3C/g%3E%3C/svg%3E") center/20px no-repeat;border-radius:50%}
+  #qs::placeholder{color:transparent}
+  #qs:focus{position:fixed;top:16px;left:16px;right:16px;width:auto;z-index:9;padding:0 16px;color:var(--ink);cursor:text;background-image:none;border-radius:22px 18px 22px 17px/18px 22px 17px 22px}
+  #qs:focus::placeholder{color:var(--mute)}
+  .qres{position:fixed;left:16px;right:16px;top:68px;width:auto}
+}
 #cClaimW{margin-top:14px;padding-top:12px;border-top:1px dashed rgba(74,63,92,.25)}
 
 </style>
@@ -1729,6 +1747,34 @@ async function refreshClaims(){
     if(isOwner){const tok=await freshToken();if(!tok)return;cl=await api('/rest/v1/claims?select=book_id,claimer',{token:tok});claimsMap=Object.fromEntries(cl.map(c=>[c.book_id,c.claimer||'A friend']))}
     else{cl=await api('/rest/v1/claimed_books?select=book_id');claimsMap=Object.fromEntries(cl.map(c=>[c.book_id,'']))}
     if(!$('#wishM').hidden)renderWish();refreshCard()}catch(e){}}
+/* quick search: is this book on the shelf or the wishlist? */
+function runQs(){
+  const q=norm($('#qs').value),box=$('#qRes');box.textContent='';
+  if(!q){box.hidden=true;return}
+  const toks=q.split(' ');
+  const hits=books.map((b,i)=>({b,i})).filter(({b})=>{const h=norm(b.title+' '+(b.author||''));return toks.every(t=>h.includes(t))}).slice(0,8);
+  if(!hits.length){const p=document.createElement('p');p.className='hint';p.textContent='Not on our shelf or wishlist yet.';box.append(p);box.hidden=false;return}
+  hits.forEach(({b,i})=>{
+    const el=document.createElement('button');el.type='button';el.className='qr';el.setAttribute('role','option');
+    const t=document.createElement('b');t.textContent=b.title;el.append(t);
+    if(b.author){const a=document.createElement('small');a.textContent=b.author;el.append(a)}
+    const st=document.createElement('span');st.className='st';
+    st.textContent=b.status==='wishlist'?'Wishlist'+(ONLINE&&b.id&&claimsMap[b.id]!==undefined?' · someone is getting this':''):'On the shelf · '+STATUS[b.status];
+    el.append(st);
+    el.onclick=()=>{const m=byIdx(i);if(m){box.hidden=true;$('#qs').blur();open(m)}};
+    box.append(el)});
+  box.hidden=false}
+$('#qs').oninput=runQs;
+$('#qs').onfocus=()=>{if($('#qs').value)runQs()};
+$('#qs').onkeydown=e=>{
+  if(e.key==='ArrowDown'){const f=$('#qRes .qr');if(f){e.preventDefault();f.focus()}}
+  else if(e.key==='Enter'){const f=$('#qRes .qr');if(f){e.preventDefault();f.click()}}
+  else if(e.key==='Escape'){$('#qRes').hidden=true;e.stopPropagation()}};
+$('#qRes').addEventListener('keydown',e=>{
+  const items=[...$('#qRes').querySelectorAll('.qr')],i=items.indexOf(document.activeElement);
+  if(e.key==='ArrowDown'){e.preventDefault();(items[i+1]||items[0]).focus()}
+  else if(e.key==='ArrowUp'){e.preventDefault();i<=0?$('#qs').focus():items[i-1].focus()}});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.sbox'))$('#qRes').hidden=true});
 function startPolling(){if(ONLINE)setInterval(refreshClaims,60000)}
 
 function load(){
