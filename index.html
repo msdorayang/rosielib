@@ -211,7 +211,7 @@ button,select,textarea,input{font:inherit;color:inherit}
           <div><label for="fAuthor">Author</label><input id="fAuthor" autocomplete="off"></div>
           <div><label for="fPages">Pages</label><input id="fPages" inputmode="numeric" autocomplete="off"></div>
         </div>
-        <div class="covrow"><img id="fImg" alt="Cover" hidden><div><div id="fFaceW" hidden><label class="chk"><input type="checkbox" id="fFace"> Show the cover face-out on the shelf</label></div><button type="button" class="btn ghost" id="fImgClear" hidden>Remove cover picture</button></div></div>
+        <div class="covrow"><img id="fImg" alt="Cover" hidden><div><button type="button" class="btn ghost" id="fUpload">Upload a cover picture</button><input type="file" id="fFile" accept="image/*" hidden><div id="fFaceW" hidden><label class="chk"><input type="checkbox" id="fFace"> Show the cover face-out on the shelf</label></div><button type="button" class="btn ghost" id="fImgClear" hidden>Remove cover picture</button></div></div>
         <div><label for="fDescr">Description (friends can see this)</label><textarea id="fDescr" rows="3" maxlength="3000"></textarea></div>
         <div class="coverCard" id="coverCard">
           <span class="mini"><canvas id="fMini" aria-hidden="true"></canvas></span>
@@ -901,7 +901,7 @@ function parse(txt){return txt.split('\n').map(l=>l.trim()).filter(Boolean).map(
   const parts=/\s[—–-]\s/.test(l)?l.split(/\s+[—–-]\s+/):l.split(/\s+by\s+/i);
   return S(parts[0]||'Untitled',parts.slice(1).join(' – '),pages,status);
 })}
-function clean(b){return{title:String(b.title||'Untitled').slice(0,200),author:String(b.author||'').slice(0,200),pages:b.pages>0?Math.round(b.pages):null,status:STATUS[OLD_STATUS[b.status]||b.status]?(OLD_STATUS[b.status]||b.status):'toread',age:AGE_NAME[b.age]?b.age:'',gift:String(b.gift||'').slice(0,200),note:String(b.note!=null?b.note:(b.review||'')).slice(0,4000),cover:b.cover>=0&&b.cover<18?b.cover|0:-1,v:b.v|0,col:b.col>=0?b.col|0:-1,font:b.font>=0&&b.font<17?b.font|0:-1,motif:b.motif>=0&&b.motif<12?b.motif|0:-1,scn:b.scn>=0&&b.scn<8?b.scn|0:-1,finish:FINISH.includes(b.finish)?b.finish:'',id:typeof b.id==='string'?b.id:'',img:(x=>/^https:\/\//.test(x)?x.slice(0,600):'')(String(b.img||b.cover_url||'')),isbn:String(b.isbn||'').replace(/[^0-9Xx]/g,'').slice(0,13),descr:String(b.descr||'').slice(0,3000),face:!!b.face}}
+function clean(b){return{title:String(b.title||'Untitled').slice(0,200),author:String(b.author||'').slice(0,200),pages:b.pages>0?Math.round(b.pages):null,status:STATUS[OLD_STATUS[b.status]||b.status]?(OLD_STATUS[b.status]||b.status):'toread',age:AGE_NAME[b.age]?b.age:'',gift:String(b.gift||'').slice(0,200),note:String(b.note!=null?b.note:(b.review||'')).slice(0,4000),cover:b.cover>=0&&b.cover<18?b.cover|0:-1,v:b.v|0,col:b.col>=0?b.col|0:-1,font:b.font>=0&&b.font<17?b.font|0:-1,motif:b.motif>=0&&b.motif<12?b.motif|0:-1,scn:b.scn>=0&&b.scn<8?b.scn|0:-1,finish:FINISH.includes(b.finish)?b.finish:'',id:typeof b.id==='string'?b.id:'',img:(x=>/^https:\/\//.test(x)?x.slice(0,600):/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(x)&&x.length<200000?x:'')(String(b.img||b.cover_url||'')),isbn:String(b.isbn||'').replace(/[^0-9Xx]/g,'').slice(0,13),descr:String(b.descr||'').slice(0,3000),face:!!b.face}}
 
 /* ---------- deterministic look ---------- */
 const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0};
@@ -1508,9 +1508,22 @@ function gPick(h){
   if(h.descr){$('#fDescr').value=h.descr;draft.descr=h.descr}
   if(h.img){draft.img=h.img;$('#fFace').checked=true;draft.face=true}
   syncCover();if(typeof drawDesigner==='function')drawDesigner()}
-function syncCover(){const im=$('#fImg'),has=!!draft.img;im.hidden=!has;$('#fImgClear').hidden=!has;$('#fFaceW').hidden=!has;if(has){im.referrerPolicy='no-referrer';im.src=draft.img;im.onerror=()=>{const o=olUrl(draft);if(o&&im.src!==o)im.src=o;else im.hidden=true}}}
+function syncCover(){const im=$('#fImg'),has=!!draft.img;$('#fUpload').textContent=has?'Replace cover picture':'Upload a cover picture';im.hidden=!has;$('#fImgClear').hidden=!has;$('#fFaceW').hidden=!has;if(has){im.referrerPolicy='no-referrer';im.src=draft.img;im.onerror=()=>{const o=olUrl(draft);if(o&&im.src!==o)im.src=o;else im.hidden=true}}}
 $('#gSearch').oninput=()=>{clearTimeout(gT);gT=setTimeout(gRun,450)};
 $('#gSearch').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(gT);gRun()}};
+$('#fUpload').onclick=()=>$('#fFile').click();
+$('#fFile').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const url=URL.createObjectURL(f);
+    const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('decode'));i.src=url});
+    URL.revokeObjectURL(url);
+    const sc=Math.min(1,420/Math.max(img.naturalWidth,img.naturalHeight)),w=Math.max(1,Math.round(img.naturalWidth*sc)),h=Math.max(1,Math.round(img.naturalHeight*sc));
+    const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);
+    let q=.82,d=c.toDataURL('image/jpeg',q);while(d.length>150000&&q>.4){q-=.1;d=c.toDataURL('image/jpeg',q)}
+    if(d.length>=200000)throw new Error('big');
+    draft.img=d;draft.isbn=draft.isbn||'';aspects.set(d,w/h);syncCover();
+  }catch(err){toast('Could not use that picture. Try a JPG or PNG.')}};
 $('#fImgClear').onclick=()=>{draft.img='';draft.face=false;$('#fFace').checked=false;syncCover()};
 $('#fFace').onchange=()=>{draft.face=$('#fFace').checked};
 /* real covers on the 3D shelf: loaded with CORS so WebGL may use them; anything that fails falls back to a title card */
