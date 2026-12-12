@@ -980,6 +980,7 @@ function spec(b){
   if(b.scn>=0){s.scn=b.scn;if(series===1)s.scene=5}
   s.tfont=b.font>=0?TFONTS[b.font][1]:null;s.finish=b.finish||'';
   if(s.finish==='worn')s.wear=.85;else if(s.finish)s.wear=0;
+  {const cp=palettes.get(b.img);if(cp&&!(b.col>=0)){const kc=series===1?s.pal[0]:series===2?s.ink[1]:series===6?s.leather:series===10?s.pal[1]:series===12?s.red:s.bg;retint(s,kc,cp.bg)}}
   s.key=series===1?s.pal[0]:series===2?s.ink[1]:series===6?s.leather:series===10?s.pal[1]:series===12?s.red:s.bg;
   s.coverCol=series===2?s.ink[1]:series===6?s.leather:series===1?s.pal[0]:series===10?s.pal[2]:series===12?'#2a2622':s.bg;
   return s;
@@ -1538,10 +1539,41 @@ function aspectOf(b){ /* plain image, no CORS needed, just to learn the cover's 
   const tries=[b.img,olUrl(b)].filter(Boolean);
   return new Promise(res=>{let k=0;const next=()=>{if(k>=tries.length)return res(0);const u=tries[k++],i=new Image();i.referrerPolicy='no-referrer';
     i.onload=()=>{const a=i.naturalWidth>30&&i.naturalHeight>30?i.naturalWidth/i.naturalHeight:0;if(a){aspects.set(b.img,a);res(a)}else next()};i.onerror=next;i.src=u};next()})}
+const palettes=new Map(),palFail=new Set();
+const hex=(r,g,b)=>'#'+[r,g,b].map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join('');
+function extractPalette(img){ /* throws if the picture is not readable (no CORS) */
+  const W=32,H=Math.max(8,Math.round(32*img.naturalHeight/img.naturalWidth)),c=document.createElement('canvas');c.width=W;c.height=H;
+  const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,W,H);const d=x.getImageData(0,0,W,H).data,B={};
+  for(let i=0;i<d.length;i+=4){
+    const r=d[i],g=d[i+1],b=d[i+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/510;if(l>.93||l<.07)continue;
+    const dl=mx-mn,sat=dl===0?0:dl/(255-Math.abs(mx+mn-255));let h=-1;
+    if(dl>0){h=mx===r?((g-b)/dl+6)%6:mx===g?(b-r)/dl+2:(r-g)/dl+4;h*=60}
+    const k=sat<.12?'n'+Math.floor(l*4):'h'+Math.floor(h/30),wt=.25+sat,e=B[k]||(B[k]={w:0,r:0,g:0,b:0,h:sat<.12?-1:h});
+    e.w+=wt;e.r+=r*wt;e.g+=g*wt;e.b+=b*wt}
+  const list=Object.values(B).sort((p,q)=>q.w-p.w);if(!list.length)return null;
+  const col=e=>{let r=e.r/e.w,g=e.g/e.w,b=e.b/e.w;const L=(.299*r+.587*g+.114*b)/255;
+    if(L<.2){r+=(255-r)*.18;g+=(255-g)*.18;b+=(255-b)*.18}else if(L>.85){r*=.85;g*=.85;b*=.85}return[r,g,b]};
+  const a=list[0],hd=(p,q)=>p.h<0||q.h<0?90:Math.min(Math.abs(p.h-q.h),360-Math.abs(p.h-q.h));
+  const bg=col(a),sec=list.find(e=>e!==a&&hd(e,a)>40);
+  const acc=sec?col(sec):bg.map(v=>v+(255-v)*.4),lum=(.299*bg[0]+.587*bg[1]+.114*bg[2])/255,dark=lum>.55;
+  return{bg:hex(...bg),acc:hex(...acc),fg:dark?'#2b2433':'#fffaf0',fg2:dark?'#5a5068':'#e9dfe6',img}}
+async function paletteOf(b){
+  if(palettes.has(b.img))return 0;
+  for(const u of [b.img,olUrl(b)].filter(Boolean)){try{const img=await loadImg(u),p=extractPalette(img);if(p){palettes.set(b.img,p);return 1}}catch(e){}}
+  palFail.add(b.img);return 0}
 async function ensureAspects(rebuild){
-  const need=books.filter(b=>b.img&&!aspects.has(b.img));if(!need.length)return;
-  const got=(await Promise.all(need.map(aspectOf))).filter(Boolean).length;
+  const need=books.filter(b=>b.img&&(!aspects.has(b.img)||(!palettes.has(b.img)&&!palFail.has(b.img))));if(!need.length)return;
+  const got=(await Promise.all(need.map(async b=>{const a=aspects.has(b.img)?0:(await aspectOf(b)?1:0);return(await paletteOf(b))||a}))).filter(Boolean).length;
   if(rebuild&&got){const i=selIdx();build();if(i!=null)open(byIdx(i))}}
+/* keep the spine's style but shift its colours so the main colour matches the cover */
+const hsl=hx=>{if(!/^#[0-9a-f]{6}$/i.test(hx))return null;const n=parseInt(hx.slice(1),16),r=(n>>16&255)/255,g=(n>>8&255)/255,b=(n&255)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,d=mx-mn;if(!d)return[0,0,l];const sa=d/(1-Math.abs(2*l-1));const h=mx===r?((g-b)/d+6)%6:mx===g?(b-r)/d+2:(r-g)/d+4;return[h*60,sa,l]};
+const fromHsl=(h,sa,l)=>{const c=(1-Math.abs(2*l-1))*sa,x=c*(1-Math.abs((h/60)%2-1)),m=l-c/2,[r,g,b]=h<60?[c,x,0]:h<120?[x,c,0]:h<180?[0,c,x]:h<240?[0,x,c]:h<300?[x,0,c]:[c,0,x];return hex((r+m)*255,(g+m)*255,(b+m)*255)};
+function retint(s,kc,target){
+  const B=hsl(kc),T=hsl(target);if(!T)return;
+  const dh=B?T[0]-B[0]:0,k=T[1]<.1?.25:B?Math.max(.5,Math.min(1.6,T[1]/Math.max(.05,B[1]))):1,dl=B?(T[2]-B[2])*.8:0;
+  const f=c=>{if(c===kc)return target;const h=hsl(c);if(!h||h[1]<.12)return c;return fromHsl((h[0]+dh+360)%360,Math.min(1,h[1]*k),Math.max(.12,Math.min(.9,h[2]+dl)))};
+  ['bg','paper','leather','red'].forEach(n=>{if(typeof s[n]==='string')s[n]=f(s[n])});
+  ['pal','ink'].forEach(n=>{if(Array.isArray(s[n]))s[n]=s[n].map(f)})}
 function titleCard(b,s){
   const c=document.createElement('canvas');c.width=256;c.height=366;const x=c.getContext('2d');
   x.fillStyle=s.coverCol;x.fillRect(0,0,256,366);x.fillStyle='rgba(255,255,255,.35)';x.fillRect(12,12,232,342);
