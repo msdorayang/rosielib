@@ -18,6 +18,10 @@ create table public.books (
   motif int not null default -1,
   scn int not null default -1,
   finish text not null default '',
+  isbn text not null default '',
+  cover_url text not null default '',
+  descr text not null default '',
+  face boolean not null default false,
   created_at timestamptz not null default now()
 );
 
@@ -46,7 +50,7 @@ grant select, insert, update, delete on public.books, public.claims to authentic
 -- What friends can see: the books WITHOUT the private gift and note fields,
 -- and only which books are claimed (never who claimed them).
 create view public.public_books as
-  select id, pos, title, author, pages, status, age, cover, v, col, font, motif, scn, finish from public.books;
+   select id, pos, title, author, pages, status, age, cover, v, col, font, motif, scn, finish, isbn, cover_url, descr, face from public.books;
 create view public.claimed_books as
   select book_id from public.claims;
 grant select on public.public_books, public.claimed_books to anon, authenticated;
