@@ -8,7 +8,7 @@ create table public.books (
   author text not null default '',
   pages int,
   status text not null default 'toread' check (status in ('rotation','borrowed','toread','history','wishlist')),
-  age text not null default '' check (age in ('','board','picture','early','chapter','middle','ya')),
+  age text not null default '' check (age in ('','board','picture','early','chapter','middle','ya','parent')),
   gift text not null default '',
   note text not null default '',
   cover int not null default -1,
@@ -38,9 +38,9 @@ alter table public.claims enable row level security;
 -- Only YOU (the signed-in owner) can read or change the tables directly.
 -- >>> CHANGE THIS EMAIL to the one you use to sign in <<<
 create policy owner_books on public.books for all to authenticated
-  using ((auth.jwt() ->> 'email') = 'dora.yang@live.com') with check ((auth.jwt() ->> 'email') = 'dora.yang@live.com');
+  using ((auth.jwt() ->> 'email') = 'YOUR_EMAIL_HERE') with check ((auth.jwt() ->> 'email') = 'YOUR_EMAIL_HERE');
 create policy owner_claims on public.claims for all to authenticated
-  using ((auth.jwt() ->> 'email') = 'dora.yang@live.com') with check ((auth.jwt() ->> 'email') = 'dora.yang@live.com');
+  using ((auth.jwt() ->> 'email') = 'YOUR_EMAIL_HERE') with check ((auth.jwt() ->> 'email') = 'YOUR_EMAIL_HERE');
 
 revoke all on public.books from anon;
 revoke all on public.claims from anon;
@@ -50,7 +50,7 @@ grant select, insert, update, delete on public.books, public.claims to authentic
 -- What friends can see: the books WITHOUT the private gift and note fields,
 -- and only which books are claimed (never who claimed them).
 create view public.public_books as
-   select id, pos, title, author, pages, status, age, cover, v, col, font, motif, scn, finish, isbn, cover_url, descr, face from public.books;
+  select id, pos, title, author, pages, status, age, cover, v, col, font, motif, scn, finish, isbn, cover_url, descr, face from public.books;
 create view public.claimed_books as
   select book_id from public.claims;
 grant select on public.public_books, public.claimed_books to anon, authenticated;
