@@ -8,7 +8,7 @@ create table public.books (
   author text not null default '',
   pages int,
   status text not null default 'toread' check (status in ('rotation','borrowed','toread','history','wishlist')),
-  age text not null default '' check (age in ('','board','picture','early','chapter','middle','ya','parent')),
+  age text not null default '',  -- e.g. '3-6,6-9' or 'parent'
   gift text not null default '',
   note text not null default '',
   cover int not null default -1,

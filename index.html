@@ -235,7 +235,7 @@ button,select,textarea,input{font:inherit;color:inherit}
           </div>
         </div>
         <div><label for="fStatus">Status</label><select id="fStatus"></select></div>
-        <div><label for="fAge">Age group</label><select id="fAge"></select></div>
+        <div><span class="lab" id="fAgeLab">Age range <span style="font-weight:400">(pick one or more)</span></span><div class="agem" id="fAge" role="group" aria-labelledby="fAgeLab"></div></div>
         <div><label for="fGift">Gift from <span style="font-weight:400">(optional)</span></label><input id="fGift" autocomplete="off" placeholder="Who gave it?"></div>
         <div><label for="fNote">Note</label><textarea id="fNote" rows="4" placeholder="When it was read, how baby liked it, anything else"></textarea></div>
       </div>
@@ -307,7 +307,7 @@ button,select,textarea,input{font:inherit;color:inherit}
         <div class="bkList" id="eList"></div>
         <p class="hint" id="eCount">Tick the books you want to change.</p>
       </div>
-      <div class="g2e"><div><label for="eStatus">Change status to</label><select id="eStatus"></select></div><div><label for="eAge">Change age group to</label><select id="eAge"></select></div></div>
+      <div class="g2e"><div><label for="eStatus">Change status to</label><select id="eStatus"></select></div><div><span class="lab" id="eAgeLab">Change age range to</span><div class="agem" id="eAge" role="group" aria-labelledby="eAgeLab"></div></div></div>
       <div><label for="eGift">Set gift from <span style="font-weight:400">(optional)</span></label><input id="eGift" autocomplete="off" placeholder="Leave empty to keep each book's gift"></div>
       <div class="mf"><button type="button" class="btn ghost danger" id="eDel">Delete selected</button><span class="sp"></span><button type="button" class="btn ghost" data-close>Cancel</button><button type="submit" class="btn" id="eGo">Apply to selected</button></div>
     </div>
@@ -321,7 +321,7 @@ button,select,textarea,input{font:inherit;color:inherit}
       <div><label for="bTxt">One book per line</label><textarea id="bTxt" rows="10" placeholder="The Gruffalo - Julia Donaldson | 32&#10;Dear Zoo by Rod Campbell&#10;Corduroy - Don Freeman"></textarea>
       <p class="hint">Write <code>Title - Author</code> or <code>Title by Author</code>, and add <code>| pages</code> at the end if you like. Every line gets the status and age group chosen below. You can add gifts and notes to individual books afterwards.</p></div>
       <div><label for="bStatus">Status for these books</label><select id="bStatus"></select></div>
-      <div><label for="bAge">Age group</label><select id="bAge"></select></div>
+      <div><span class="lab" id="bAgeLab">Age range <span style="font-weight:400">(optional, pick one or more)</span></span><div class="agem" id="bAge" role="group" aria-labelledby="bAgeLab"></div></div>
       <div><span class="lab" id="bmLab">Books already on the shelf</span>
         <div class="seg" role="radiogroup" aria-labelledby="bmLab"><label><input type="radio" name="bm" value="add" checked>Keep them</label><label><input type="radio" name="bm" value="replace">Replace them</label></div></div>
       <label class="chk"><input type="checkbox" id="bLook" checked> Look up covers and details online</label>
@@ -788,6 +788,9 @@ canvas.th.pic{width:44px;height:44px;border-radius:8px;box-shadow:none}
   .sheet .mf{position:sticky;bottom:-20px;background:var(--ivory);padding-bottom:12px;z-index:1}
   .cropW{touch-action:none}
 }
+.agem{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.agem button{min-height:38px;min-width:52px;padding:0 12px;border-radius:999px;border:1.5px solid rgba(30,30,28,.3);background:transparent;color:var(--char,#1d1b19);font:inherit;font-size:14px;cursor:pointer}
+.agem button[aria-pressed=true]{background:var(--char,#1d1b19);color:var(--ivory,#fff);border-color:transparent;font-weight:600}
 #cClaimW{margin-top:14px;padding-top:12px;border-top:1px dashed rgba(74,63,92,.25)}
 
 </style>
@@ -950,9 +953,24 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 if(!window.THREE){$('#loading').textContent='The 3D library could not load. Check your connection and reload.';throw 0}
 const STATUS={rotation:'Owned · in rotation',borrowed:'Borrowed · in rotation',toread:'Owned · to read',history:'Read history',wishlist:'Wishlist'};
 const OLD_STATUS={want:'wishlist',reading:'rotation',read:'history'};
-const AGES=[['board','Board books','0–3'],['picture','Picture books','3–8'],['early','Early readers','5–8'],['chapter','Chapter books','6–10'],['middle','Middle grade','8–12'],['ya','Young adult','12–18'],['parent','Parenting books','for grown-ups']];
-const AGE_NAME=Object.fromEntries(AGES.map(a=>[a[0],a[1]+' ('+a[2]+')']));
-const AGE_H={board:.66,picture:.82,early:.84,chapter:.95,middle:1.04,ya:1.14,parent:1.08};
+const AGES=[['0-3','Ages 0–3'],['3-6','Ages 3–6'],['6-9','Ages 6–9'],['9-11','Ages 9–11'],['11-13','Ages 11–13'],['13-15','Ages 13–15'],['15-18','Ages 15–18'],['parent','Parenting books (for grown-ups)']];
+const AGE_NAME=Object.fromEntries(AGES.map(a=>[a[0],a[1]]));
+const AGE_H={'0-3':.66,'3-6':.82,'6-9':.9,'9-11':1,'11-13':1.06,'13-15':1.12,'15-18':1.16,parent:1.08};
+/* a book's age is stored as text like "3-6,6-9" (any mix of the ranges, and/or "parent"); old single groups are converted */
+const AGE_OLD={board:'0-3',picture:'3-6',early:'3-6,6-9',chapter:'6-9,9-11',middle:'9-11,11-13',ya:'13-15,15-18'};
+function ageList(v){const out=new Set();String(v||'').toLowerCase().replace(/[–—]/g,'-').split(/[,;|\s]+/).forEach(t=>{(AGE_OLD[t]||t).split(',').forEach(c=>{if(AGE_NAME[c])out.add(c)})});return AGES.map(a=>a[0]).filter(c=>out.has(c))}
+const ageStr=v=>ageList(v).join(',');
+function ageLabel(v){
+  const l=ageList(v),r=l.filter(c=>c!=='parent').map(c=>c.split('-').map(Number)),out=[];
+  r.forEach(x=>{const p=out[out.length-1];if(p&&p[1]===x[0])p[1]=x[1];else out.push([x[0],x[1]])});
+  const t=out.map(x=>x[0]+'–'+x[1]);const txt=t.length?'Ages '+t.join(', '):'';
+  return[txt,l.includes('parent')?'Parenting books':''].filter(Boolean).join(' · ')}
+const ageH=v=>{const l=ageList(v);return l.length?l.reduce((n,c)=>n+AGE_H[c],0)/l.length:1};
+function mkAgeMulti(el){
+  AGES.forEach(([k,t])=>{const b=document.createElement('button');b.type='button';b.dataset.k=k;b.setAttribute('aria-pressed','false');b.textContent=k==='parent'?'Parenting books':t.replace('Ages ','');
+    b.onclick=()=>{b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')==='true'?'false':'true');el.dispatchEvent(new Event('change'))};el.append(b)});
+  Object.defineProperty(el,'value',{get(){return[...el.querySelectorAll('button[aria-pressed=true]')].map(b=>b.dataset.k).join(',')},
+    set(v){const l=ageList(v);el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',l.includes(b.dataset.k)?'true':'false'))}})}
 
 /* ---------- parsing an imported list ---------- */
 function parse(txt){return txt.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{
@@ -962,7 +980,7 @@ function parse(txt){return txt.split('\n').map(l=>l.trim()).filter(Boolean).map(
   const parts=/\s[—–-]\s/.test(l)?l.split(/\s+[—–-]\s+/):l.split(/\s+by\s+/i);
   return S(parts[0]||'Untitled',parts.slice(1).join(' – '),pages,status);
 })}
-function clean(b){return{title:String(b.title||'Untitled').slice(0,200),author:String(b.author||'').slice(0,200),pages:b.pages>0?Math.round(b.pages):null,status:STATUS[OLD_STATUS[b.status]||b.status]?(OLD_STATUS[b.status]||b.status):'toread',age:AGE_NAME[b.age]?b.age:'',gift:String(b.gift||'').slice(0,200),note:String(b.note!=null?b.note:(b.review||'')).slice(0,4000),cover:b.cover>=0&&b.cover<18?b.cover|0:-1,v:b.v|0,col:b.col>=0?b.col|0:-1,font:b.font>=0&&b.font<17?b.font|0:-1,motif:b.motif>=0&&b.motif<12?b.motif|0:-1,scn:b.scn>=0&&b.scn<8?b.scn|0:-1,finish:FINISH.includes(b.finish)?b.finish:'',id:typeof b.id==='string'?b.id:'',img:(x=>/^https:\/\//.test(x)?x.slice(0,600):/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(x)&&x.length<200000?x:'')(String(b.img||b.cover_url||'')),isbn:String(b.isbn||'').replace(/[^0-9Xx]/g,'').slice(0,13),descr:String(b.descr||'').slice(0,3000),face:!!b.face}}
+function clean(b){return{title:String(b.title||'Untitled').slice(0,200),author:String(b.author||'').slice(0,200),pages:b.pages>0?Math.round(b.pages):null,status:STATUS[OLD_STATUS[b.status]||b.status]?(OLD_STATUS[b.status]||b.status):'toread',age:ageStr(b.age),gift:String(b.gift||'').slice(0,200),note:String(b.note!=null?b.note:(b.review||'')).slice(0,4000),cover:b.cover>=0&&b.cover<18?b.cover|0:-1,v:b.v|0,col:b.col>=0?b.col|0:-1,font:b.font>=0&&b.font<17?b.font|0:-1,motif:b.motif>=0&&b.motif<12?b.motif|0:-1,scn:b.scn>=0&&b.scn<8?b.scn|0:-1,finish:FINISH.includes(b.finish)?b.finish:'',id:typeof b.id==='string'?b.id:'',img:(x=>/^https:\/\//.test(x)?x.slice(0,600):/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(x)&&x.length<200000?x:'')(String(b.img||b.cover_url||'')),isbn:String(b.isbn||'').replace(/[^0-9Xx]/g,'').slice(0,13),descr:String(b.descr||'').slice(0,3000),face:!!b.face}}
 
 /* ---------- deterministic look ---------- */
 const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0};
@@ -1015,7 +1033,7 @@ function spec(b){
   const pages=b.pages||Math.round(200+r()*280),low=' '+b.title.toLowerCase()+' ';
   let motif=Math.floor(r()*MOTIFS);for(const [m,re] of MOTIF_WORDS)if(re.test(low)){motif=m;break}
   let scn=Math.floor(r()*SCENES);for(const [m,re] of SCENE_WORDS)if(re.test(low)){scn=m;break}
-  const s={...b,auto,t:Math.max(b.age==='board'?.2:0,Math.min(.36,Math.max(.12,.07+pages/2400))),h:(.92+r()*.34)*(AGE_H[b.age]||1),d:.74+r()*.1,motif,scn,seed:Math.floor(r()*1e9)};
+  const s={...b,auto,t:Math.max(ageList(b.age)[0]==='0-3'?.2:0,Math.min(.36,Math.max(.12,.07+pages/2400))),h:(.92+r()*.34)*ageH(b.age),d:.74+r()*.1,motif,scn,seed:Math.floor(r()*1e9)};
   {const as=aspects.get(b.img);if(as)s.d=Math.max(.34,Math.min(.92,s.h*as))}
   const series=s.series=b.cover>=0&&b.cover<SERIES.length?b.cover:auto,q=b.v?rng(hash(k)+b.v*7919+series):r;
   if(b.v){s.motif=Math.floor(q()*MOTIFS);s.scn=Math.floor(q()*SCENES);s.seed=Math.floor(q()*1e9)}
@@ -1394,7 +1412,7 @@ const ROW=1.52,DEPTH=1.04,GAP=.012;
 function dispose(o){o.traverse(n=>{if(n.geometry)n.geometry.dispose();(Array.isArray(n.material)?n.material:[n.material]).forEach(m=>{if(m&&m.userData.own){m.map&&m.map.dispose();m.metalnessMap&&m.metalnessMap.dispose();m.dispose()}})})}
 function groups(){
   const s=$('#sort').value,a=books.map((b,i)=>({b,i,s:spec(b)}));
-  if(s==='age')return[...AGES.map(a=>[a[0],a[1]+' · '+a[2]]),['','No age set']].map(([k,l])=>({label:l,items:a.filter(x=>(x.b.age||'')===k)})).filter(g=>g.items.length);
+  if(s==='age')return[...AGES.map(a=>[a[0],a[1]]),['','No age set']].map(([k,l])=>({label:l,items:a.filter(x=>(ageList(x.b.age)[0]||'')===k)})).filter(g=>g.items.length);
   if(s==='status')return Object.entries(STATUS).map(([k,l])=>({label:l,items:a.filter(x=>x.b.status===k)})).filter(g=>g.items.length);
   const by={colour:(p,q)=>hue(p.s.key)-hue(q.s.key),author:(p,q)=>(surname(p.b.author)||'~').localeCompare(surname(q.b.author)||'~')||p.b.title.localeCompare(q.b.title),series:(p,q)=>p.s.series-q.s.series||hue(p.s.key)-hue(q.s.key)}[s];
   return[{label:null,items:by?a.sort((p,q)=>by(p,q)||p.i-q.i):a}];
@@ -1807,8 +1825,8 @@ function renderWish(){
   const box=$('#wishList');box.textContent='';
   const wl=books.filter(b=>b.status==='wishlist');
   if(!wl.length){const p=document.createElement('p');p.className='hint';p.textContent='Nothing on the wishlist right now.';box.append(p);return}
-  [...AGES.map(a=>[a[0],a[1]+(a[0]==='parent'?' · '+a[2]:' · ages '+a[2])]),['','Any age']].forEach(([k,label])=>{
-    const items=wl.filter(b=>b.age===k);if(!items.length)return;
+  [...AGES.map(a=>[a[0],a[1]]),['','Any age']].forEach(([k,label])=>{
+    const items=wl.filter(b=>(ageList(b.age)[0]||'')===k);if(!items.length)return;
     const h=document.createElement('h3');h.textContent=label;box.append(h);
     items.forEach(b=>{
       const r=document.createElement('div');r.className='wrow';
@@ -1899,7 +1917,7 @@ let tipFor=null;
 function fillTip(m){
   const b=books[m.userData.idx],s=spec(b),el=(t,c,txt)=>{const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e};
   tip.textContent='';const meta=el('div','tm');tip.append(meta,el('b',null,b.title));const sub=[b.author,b.pages?b.pages+' pages':''].filter(Boolean).join(' · ');if(sub)tip.append(el('i',null,sub));
-  meta.append(el('span','tc'+(b.status==='rotation'||b.status==='borrowed'?' now':''),STATUS[b.status]));if(b.age)meta.append(el('span','tc',AGES.find(a=>a[0]===b.age)[1]));
+  meta.append(el('span','tc'+(b.status==='rotation'||b.status==='borrowed'?' now':''),STATUS[b.status]));if(b.age)meta.append(el('span','tc',ageLabel(b.age)));
   // below the rule: your verdict, stars first, then a line of the review
   if(b.gift||b.note){const ft=el('div','tf');tip.append(ft);
     if(b.gift)ft.append(el('span','th','Gift from '+b.gift));
@@ -1925,7 +1943,7 @@ function open(m){
   rv.hidden=!b.note;
   const dl=$('#cMeta');dl.textContent='';
   const row=(k,v,sw)=>{const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=k;if(sw){const q=document.createElement('span');q.className='sw';q.style.background=sw;dd.append(q)}dd.append(v);dl.append(dt,dd)};
-  row('Age group',b.age?AGE_NAME[b.age]:'Not set');if(b.gift)row('Gift from',b.gift);row('Pages',b.pages?String(b.pages):'Not given');
+  row('Age range',b.age?ageLabel(b.age):'Not set');if(b.gift)row('Gift from',b.gift);row('Pages',b.pages?String(b.pages):'Not given');
   const ci=$('#cImg');ci.hidden=!b.img;if(b.img){ci.referrerPolicy='no-referrer';ci.onerror=()=>{const o=olUrl(b);if(o&&ci.src!==o)ci.src=o;else ci.hidden=true};ci.src=b.img}
   const cd=$('#cDesc');cd.textContent=b.descr||'';cd.hidden=!b.descr;
   setClaim(b);$('#card').hidden=false;
@@ -2035,7 +2053,7 @@ let theme=store.get('rosielib-theme')||'light';
 applyTheme(theme);
 themeBtn.onclick=()=>{theme=theme==='dark'?'light':'dark';applyTheme(theme);store.set('rosielib-theme',theme)};
 const AGE_OPTS=AGES.map(a=>[a[0],AGE_NAME[a[0]]]);
-fillSel($('#fStatus'),Object.entries(STATUS));fillSel($('#bStatus'),Object.entries(STATUS));fillSel($('#fAge'),AGE_OPTS,'Not set');fillSel($('#bAge'),AGE_OPTS,'Not set');
+fillSel($('#fStatus'),Object.entries(STATUS));fillSel($('#bStatus'),Object.entries(STATUS));mkAgeMulti($('#fAge'));mkAgeMulti($('#bAge'));
 $('#fAge').onchange=()=>{draft.age=$('#fAge').value;drawDesigner()};
 const mm=$('#moreMenu'),mb=$('#moreBtn');
 function closeMore(refocus){mm.hidden=true;mb.setAttribute('aria-expanded','false');if(refocus)mb.focus()}
@@ -2052,15 +2070,15 @@ document.querySelectorAll('[name=bm]').forEach(r=>r.addEventListener('change',sy
 function clearShelf(){if(!books.length)return;const prev=books;books=[];close();commit();toast(`Cleared ${prev.length} book${prev.length>1?'s':''}`,()=>{books=prev;commit()})}
 /* bulk edit: tick books, then change status, age group or gift for all of them, or delete them */
 fillSel($('#eFilter'),[...Object.entries(STATUS).map(([k,v])=>['s:'+k,v]),...AGES.map(a=>['a:'+a[0],AGE_NAME[a[0]]])],'All books');
-fillSel($('#eStatus'),Object.entries(STATUS),'Leave status as is');fillSel($('#eAge'),AGE_OPTS,'Leave age group as is');
+fillSel($('#eStatus'),Object.entries(STATUS),'Leave status as is');mkAgeMulti($('#eAge'));
 let eSel=new Set();
 const snap=()=>JSON.parse(JSON.stringify(books));
-function eVisible(){const f=$('#eFilter').value;return books.map((b,i)=>({b,i})).filter(({b})=>!f||(f[0]==='s'?b.status===f.slice(2):(b.age||'')===f.slice(2)))}
+function eVisible(){const f=$('#eFilter').value;return books.map((b,i)=>({b,i})).filter(({b})=>!f||(f[0]==='s'?b.status===f.slice(2):ageList(b.age).includes(f.slice(2))))}
 function eCount(){const n=eSel.size;$('#eCount').textContent=n?`${n} selected`:'Tick the books you want to change.';$('#eGo').disabled=$('#eDel').disabled=!n}
 function eRender(){const L=$('#eList');L.textContent='';const vis=eVisible();
   if(!vis.length){const p=document.createElement('p');p.className='hint';p.style.padding='12px';p.textContent='No books here.';L.append(p)}
   vis.forEach(({b,i})=>{const lab=document.createElement('label');lab.className='bk';const cb=document.createElement('input');cb.type='checkbox';cb.checked=eSel.has(i);cb.onchange=()=>{cb.checked?eSel.add(i):eSel.delete(i);eCount()};
-    const t=document.createElement('span'),n=document.createElement('b'),m=document.createElement('small');n.textContent=b.title;m.textContent=[STATUS[b.status],b.age?AGE_NAME[b.age]:'',b.gift?'Gift: '+b.gift:''].filter(Boolean).join(' · ');t.append(n,m);lab.append(cb,t);L.append(lab)});
+    const t=document.createElement('span'),n=document.createElement('b'),m=document.createElement('small');n.textContent=b.title;m.textContent=[STATUS[b.status],b.age?ageLabel(b.age):'',b.gift?'Gift: '+b.gift:''].filter(Boolean).join(' · ');t.append(n,m);lab.append(cb,t);L.append(lab)});
   eCount()}
 function openEdit(){close();eSel=new Set();$('#eFilter').value='';$('#eStatus').value='';$('#eAge').value='';$('#eGift').value='';eRender();show('#editM')}
 $('#eFilter').onchange=eRender;
