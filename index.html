@@ -950,9 +950,9 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 if(!window.THREE){$('#loading').textContent='The 3D library could not load. Check your connection and reload.';throw 0}
 const STATUS={rotation:'Owned · in rotation',borrowed:'Borrowed · in rotation',toread:'Owned · to read',history:'Read history',wishlist:'Wishlist'};
 const OLD_STATUS={want:'wishlist',reading:'rotation',read:'history'};
-const AGES=[['board','Board books','0–3'],['picture','Picture books','3–8'],['early','Early readers','5–8'],['chapter','Chapter books','6–10'],['middle','Middle grade','8–12'],['ya','Young adult','12–18']];
+const AGES=[['board','Board books','0–3'],['picture','Picture books','3–8'],['early','Early readers','5–8'],['chapter','Chapter books','6–10'],['middle','Middle grade','8–12'],['ya','Young adult','12–18'],['parent','Parenting books','for grown-ups']];
 const AGE_NAME=Object.fromEntries(AGES.map(a=>[a[0],a[1]+' ('+a[2]+')']));
-const AGE_H={board:.66,picture:.82,early:.84,chapter:.95,middle:1.04,ya:1.14};
+const AGE_H={board:.66,picture:.82,early:.84,chapter:.95,middle:1.04,ya:1.14,parent:1.08};
 
 /* ---------- parsing an imported list ---------- */
 function parse(txt){return txt.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{
@@ -1501,15 +1501,28 @@ let rt=0;const ro=new ResizeObserver(()=>{fit();clearTimeout(rt);rt=setTimeout((
 
 /* ---------- saving ---------- */
 /* ---------- book lookup (Open Library) + real covers ---------- */
+/* best-guess age group from Open Library subject tags + page count (never guesses Parenting) */
+function ageGuess(subj,pages){
+  const s=(Array.isArray(subj)?subj.slice(0,60).join(' | '):'').toLowerCase(),n=pages>0?pages:0;
+  if(/board book/.test(s))return'board';
+  if(/picture book/.test(s))return'picture';
+  if(/easy reader|early reader|beginning reader|i can read|step into reading|ready-to-read/.test(s))return'early';
+  if(/young adult|teen/.test(s))return'ya';
+  if(/middle grade/.test(s))return'middle';
+  if(/juvenile|children'?s|for children/.test(s)){
+    if(!n)return'';
+    return n<=14?'board':n<=40?'picture':n<=120?'chapter':'middle'}
+  if(!s&&n&&n<=40)return n<=14?'board':'picture';
+  return''}
 /* Open Library (free, no key) */
 async function olSearch(q,max){
   const m=/^intitle:(.*?)(?: inauthor:(.*))?$/.exec(q);
   const p=new URLSearchParams(m?{title:m[1],...(m[2]?{author:m[2]}:{})}:{q});
-  p.set('limit',String(max||8));p.set('fields','title,author_name,number_of_pages_median,isbn,cover_i,first_publish_year');
+  p.set('limit',String(max||8));p.set('fields','title,author_name,number_of_pages_median,isbn,cover_i,first_publish_year,subject');
   const r=await fetch('https://openlibrary.org/search.json?'+p);
   if(!r.ok)throw Object.assign(new Error('HTTP '+r.status),{status:r.status});
   return((await r.json()).docs||[]).map(d=>({title:d.title||'',author:(d.author_name||[]).slice(0,2).join(', '),pages:d.number_of_pages_median>0?d.number_of_pages_median:null,descr:'',
-    isbn:(d.isbn||[]).find(x=>x.length===13)||(d.isbn||[])[0]||'',img:d.cover_i?'https://covers.openlibrary.org/b/id/'+d.cover_i+'-M.jpg':'',year:String(d.first_publish_year||'')})).filter(x=>x.title)}
+    isbn:(d.isbn||[]).find(x=>x.length===13)||(d.isbn||[])[0]||'',img:d.cover_i?'https://covers.openlibrary.org/b/id/'+d.cover_i+'-M.jpg':'',year:String(d.first_publish_year||''),age:ageGuess(d.subject,d.number_of_pages_median)})).filter(x=>x.title)}
 async function gbSearch(q,max){
   try{return await olSearch(q,max)}catch(e){await sleep(700);return await olSearch(q,max)}}
 const norm=t=>String(t||'').toLowerCase().replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
@@ -1553,6 +1566,7 @@ async function gRun(auto){
 function gPick(h){
   $('#fTitle').value=h.title;$('#fAuthor').value=h.author;$('#fPages').value=h.pages||'';
   draft.title=h.title;draft.author=h.author;draft.pages=h.pages;draft.isbn=h.isbn;
+  if(h.age&&!$('#fAge').value){$('#fAge').value=h.age;draft.age=h.age}
   if(h.descr){$('#fDescr').value=h.descr;draft.descr=h.descr}
   if(h.img){draft.img=h.img;$('#fFace').checked=true;draft.face=true}
   syncCover();if(typeof drawDesigner==='function')drawDesigner()}
@@ -1793,7 +1807,7 @@ function renderWish(){
   const box=$('#wishList');box.textContent='';
   const wl=books.filter(b=>b.status==='wishlist');
   if(!wl.length){const p=document.createElement('p');p.className='hint';p.textContent='Nothing on the wishlist right now.';box.append(p);return}
-  [...AGES.map(a=>[a[0],a[1]+' · ages '+a[2]]),['','Any age']].forEach(([k,label])=>{
+  [...AGES.map(a=>[a[0],a[1]+(a[0]==='parent'?' · '+a[2]:' · ages '+a[2])]),['','Any age']].forEach(([k,label])=>{
     const items=wl.filter(b=>b.age===k);if(!items.length)return;
     const h=document.createElement('h3');h.textContent=label;box.append(h);
     items.forEach(b=>{
