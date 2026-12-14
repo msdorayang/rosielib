@@ -4,17 +4,18 @@ A cozy 3D bookshelf for tracking a little one's books. Friends can browse the sh
 
 ## Features
 
-- 3D shelf with 18 cover styles for spines, including child-friendly ones
+- 3D shelf with 18 cover styles for spines, including child-friendly ones (crayon, polka dots, rainbow, animal friends, alphabet blocks)
 - Statuses: owned in rotation, borrowed in rotation, owned to read, read history, wishlist
-- Age groups: board books, picture books, early readers, chapter books, middle grade, young adult, and parenting books for the grown-ups
+- Age ranges (0–3, 3–6, 6–9, 9–11, 11–13, 13–15, 15–18), choose as many as fit each book, plus a Parenting books option for the grown-ups
 - Optional "gift from" and a private free-form note per book
 - **Book search** (Open Library) to fill in author, pages and cover
 - **Real covers:** shown on the book card and wishlist, on the front of the book when you pull it out, and optionally face-out on the shelf. Books are sized to their cover's proportions
 - **Upload your own cover** for books the search can't find
+- **Spine colour matched to the cover** while keeping the spine's style
 - **Quick search** in the header: type a title or author to see whether a book is on the shelf or the wishlist (and whether someone is already getting it). Click a result to pull that book out
 - Public wishlist where friends claim a book without an account
 - Bulk add (with optional automatic lookup), bulk edit, backup and import (owner only)
-- Light and dark mode
+- Light and dark mode, pastel theme
 
 ## How it works
 
@@ -23,8 +24,9 @@ A cozy 3D bookshelf for tracking a little one's books. Friends can browse the sh
 | `index.html` | The whole app: one static file, no build step. Uses three.js from a CDN. |
 | `config.js` | Your Supabase project URL and public key. |
 | `setup.sql` | Creates the tables, privacy rules and claim functions. Use for a brand-new project. |
+| `upgrade-covers.sql` | Only for projects created before covers were added (see "Updating"). |
 | Supabase | Free Postgres database plus the owner login. |
-| GitHub Pages | Free static hosting for the page. |
+| Netlify or GitHub Pages | Free static hosting for the page. |
 
 Visitors read a public view of the shelf (without gift names or private notes) and call two small database functions to claim or un-claim a book. The owner signs in with email and password to read and write everything.
 
@@ -54,6 +56,7 @@ If `url` and `key` are empty, the app runs in local-only mode (data stays in tha
 
 ### 3. Publish
 
+- **Netlify:** drag the folder onto [app.netlify.com/drop](https://app.netlify.com/drop).
 - **GitHub Pages:** push these files, then **Settings > Pages > Deploy from branch > main / root**.
 
 ### 4. Use it
@@ -68,7 +71,7 @@ Open your site and press the **lock** icon (bottom left) to sign in. Then **+** 
 - **No cover found?** Press **Upload a cover picture** and choose an image. It is shrunk and saved with the book, with no extra setup. JPG and PNG always work.
 - Tick **Show the cover face-out on the shelf** to display a book cover-forward. Other books stay spine-out, and show their cover on the front board when pulled out.
 - **Bulk add** has a "Look up covers and details online" box (on by default). It only fills empty fields, and the Undo button reverses it.
-- Search and barcode scan also pre-select a best-guess **Age group** from the book's subject tags and page count, only if you haven't chosen one. It's a guess, so check it. It never picks Parenting books, and Bulk add doesn't set age groups.
+- Search and barcode scan also pre-select a best-guess **Age range** from the book's subject tags and page count, only if you haven't chosen one. It's a guess, so check it. It never picks Parenting books, and Bulk add doesn't set age groups.
 - Descriptions are visible to friends. The private note and gift-from never are.
 - If a cover can't be loaded onto the 3D shelf, the book shows a plain title card when face-out, and the real cover still appears on its card.
 - A book with a cover keeps its spine style, but the spine's main colour is matched to the cover. This works for uploaded pictures always, and for found covers when the picture host allows it. Choosing a colour by hand in the cover designer overrides the match.
