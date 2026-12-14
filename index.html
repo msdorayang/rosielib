@@ -206,13 +206,13 @@ button,select,textarea,input{font:inherit;color:inherit}
     <h2 id="fHead">Add a book</h2>
     <div class="fbody">
       <div class="fields">
-        <div class="srch"><label for="gSearch">Find the book online</label><input id="gSearch" placeholder="Search by title, author or ISBN" autocomplete="off"><div class="gres" id="gRes" hidden></div><p class="hint">Fills in author, pages, description and cover. Book info from Google Books.</p></div>
+        <div class="srch"><label for="gSearch">Find the book online</label><div class="srow"><input id="gSearch" placeholder="Title, author or ISBN" autocomplete="off" enterkeyhint="search"><button type="button" class="btn ghost" id="gScan" aria-label="Scan the ISBN barcode with your camera"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 5v14M7 5v14M11 5v14M14 5v14M17 5v14M20 5v14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg> Scan</button></div><div class="gres" id="gRes" hidden></div><p class="hint">Fills in author, pages and cover. Book info from Open Library.</p></div>
         <div><label for="fTitle">Title</label><input id="fTitle" autocomplete="off" required></div>
         <div class="ap">
           <div><label for="fAuthor">Author</label><input id="fAuthor" autocomplete="off"></div>
           <div><label for="fPages">Pages</label><input id="fPages" inputmode="numeric" autocomplete="off"></div>
         </div>
-        <div class="covrow"><img id="fImg" alt="Cover" hidden><div><button type="button" class="btn ghost" id="fUpload">Upload a cover picture</button><input type="file" id="fFile" accept="image/*" hidden><div id="fFaceW" hidden><label class="chk"><input type="checkbox" id="fFace"> Show the cover face-out on the shelf</label></div><button type="button" class="btn ghost" id="fImgClear" hidden>Remove cover picture</button></div></div>
+        <div class="covrow"><img id="fImg" alt="Cover" hidden><div><button type="button" class="btn ghost" id="fUpload">Upload a cover picture</button><input type="file" id="fFile" accept="image/*" hidden><button type="button" class="btn ghost" id="fShot">Take a photo of the cover</button><input type="file" id="fShotFile" accept="image/*" capture="environment" hidden><div id="fFaceW" hidden><label class="chk"><input type="checkbox" id="fFace"> Show the cover face-out on the shelf</label></div><button type="button" class="btn ghost" id="fImgClear" hidden>Remove cover picture</button></div></div>
         <div><label for="fDescr">Description (friends can see this)</label><textarea id="fDescr" rows="3" maxlength="3000"></textarea></div>
         <div class="coverCard" id="coverCard">
           <span class="mini"><canvas id="fMini" aria-hidden="true"></canvas></span>
@@ -360,6 +360,29 @@ button,select,textarea,input{font:inherit;color:inherit}
       <div class="mf"><span class="sp"></span><button type="button" class="btn ghost" data-close>Cancel</button><button type="submit" class="btn" id="lGo">Sign in</button></div>
     </div>
   </form>
+</div>
+<div class="modal" id="scanM" hidden>
+  <div class="sheet" role="dialog" aria-labelledby="scH">
+    <button type="button" class="xb" data-close aria-label="Close">×</button>
+    <div class="fmain">
+      <h2 id="scH">Scan the barcode</h2>
+      <div class="vidw"><video id="scanVid" playsinline muted></video><div class="vline"></div></div>
+      <p class="hint">Point the camera at the barcode on the back of the book and hold steady, about 15 cm away. The book fills in on its own.</p>
+      <p id="scanErr" class="err" role="alert"></p>
+      <div class="mf"><span class="sp"></span><button type="button" class="btn ghost" data-close>Cancel</button></div>
+    </div>
+  </div>
+</div>
+<div class="modal" id="cropM" hidden>
+  <div class="sheet" role="dialog" aria-labelledby="crH">
+    <button type="button" class="xb" data-close aria-label="Close">×</button>
+    <div class="fmain">
+      <h2 id="crH">Crop the cover</h2>
+      <p class="hint">Drag the box and its corners so it covers just the front cover.</p>
+      <div class="cropW" id="cropW"><canvas id="cropCv"></canvas><div class="cropBox" id="cropBox"><i data-h="tl"></i><i data-h="tr"></i><i data-h="bl"></i><i data-h="br"></i></div></div>
+      <div class="mf"><button type="button" class="btn ghost" id="cropAll">Use whole picture</button><span class="sp"></span><button type="button" class="btn ghost" data-close>Cancel</button><button type="button" class="btn" id="cropGo">Crop and use</button></div>
+    </div>
+  </div>
 </div>
 <div id="toast" hidden role="status"><span id="tMsg"></span><button id="tUndo">Undo</button></div>
 
@@ -744,6 +767,26 @@ canvas.th.pic{width:44px;height:44px;border-radius:8px;box-shadow:none}
   #qs:focus{position:fixed;top:16px;left:16px;right:16px;width:auto;z-index:9;padding:0 16px;color:var(--ink);cursor:text;background-image:none;border-radius:22px 18px 22px 17px/18px 22px 17px 22px}
   #qs:focus::placeholder{color:var(--mute)}
   .qres{position:fixed;left:16px;right:16px;top:68px;width:auto}
+}
+.srow{display:flex;gap:8px;align-items:stretch}.srow input{flex:1;min-width:0}.srow .btn{flex:none;display:inline-flex;align-items:center;gap:6px;padding:0 14px}
+.vidw{position:relative;border-radius:18px;overflow:hidden;background:#000;aspect-ratio:4/3;width:100%}
+.vidw video{width:100%;height:100%;object-fit:cover;display:block}
+.vline{position:absolute;left:10%;right:10%;top:50%;height:2px;background:rgba(255,80,110,.9);box-shadow:0 0 10px rgba(255,80,110,.8)}
+.cropW{position:relative;width:max-content;max-width:100%;margin:0 auto;touch-action:none;user-select:none}
+.cropW canvas{display:block;border-radius:6px}
+.cropBox{position:absolute;border:2px solid #fff;box-shadow:0 0 0 9999px rgba(30,20,40,.5);cursor:move;touch-action:none}
+.cropBox i{position:absolute;width:26px;height:26px;background:#fff;border:2px solid var(--acc-ink);border-radius:50%}
+.cropBox i[data-h=tl]{left:-13px;top:-13px}.cropBox i[data-h=tr]{right:-13px;top:-13px}.cropBox i[data-h=bl]{left:-13px;bottom:-13px}.cropBox i[data-h=br]{right:-13px;bottom:-13px}
+.cropW{overflow:hidden}
+/* phones: the dimmed backdrop scrolls, the sheet grows with its content */
+@media(max-width:700px){
+  .modal{display:flex!important;flex-direction:column;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:12px;touch-action:pan-y}
+  .modal[hidden]{display:none!important}
+  .modal .sheet,.modal .sheet.wide{display:block!important;width:100%!important;max-width:480px;margin:auto;max-height:none!important;overflow:visible!important;flex:none}
+  .modal .fmain{width:auto!important;max-width:none!important;overflow:visible!important;max-height:none!important;padding:24px 18px 20px}
+  .modal .sheet .xb{position:absolute;top:8px;right:8px}
+  .sheet .mf{position:sticky;bottom:-20px;background:var(--ivory);padding-bottom:12px;z-index:1}
+  .cropW{touch-action:none}
 }
 #cClaimW{margin-top:14px;padding-top:12px;border-top:1px dashed rgba(74,63,92,.25)}
 
@@ -1457,21 +1500,8 @@ stage.addEventListener('wheel',e=>{
 let rt=0;const ro=new ResizeObserver(()=>{fit();clearTimeout(rt);rt=setTimeout(()=>{const a=stage.clientWidth/stage.clientHeight;if(view&&Math.abs(a-lastAsp)/lastAsp>.15){const i=selIdx();build();if(i!=null)open(byIdx(i))}},250)});ro.observe(stage);
 
 /* ---------- saving ---------- */
-/* ---------- book lookup (Google Books) + real covers ---------- */
-const GB_URL='https://www.googleapis.com/books/v1/volumes';
-const plain=h=>{try{return new DOMParser().parseFromString(String(h||'').replace(/<br\s*\/?>|<\/p>|<\/li>/gi,'\n'),'text/html').body.textContent.replace(/\n{3,}/g,'\n\n').trim()}catch(e){return''}};
-function gbItem(it){
-  const v=it.volumeInfo||{},ids=v.industryIdentifiers||[];
-  const isbn=(ids.find(x=>x.type==='ISBN_13')||ids.find(x=>x.type==='ISBN_10')||{}).identifier||'';
-  let img=(v.imageLinks&&(v.imageLinks.thumbnail||v.imageLinks.smallThumbnail))||'';
-  img=img.replace(/^http:/,'https:').replace('&edge=curl','').replace(/zoom=\d/,'zoom=2');
-  return{title:(v.title||'')+(v.subtitle?': '+v.subtitle:''),author:(v.authors||[]).join(', '),pages:v.pageCount>0?v.pageCount:null,descr:plain(v.description).slice(0,3000),isbn,img,year:String(v.publishedDate||'').slice(0,4)}}
-async function gbOnly(q,max){
-  const u=GB_URL+'?q='+encodeURIComponent(q)+'&maxResults='+(max||8)+'&printType=books&fields='+encodeURIComponent('items(id,volumeInfo(title,subtitle,authors,pageCount,description,industryIdentifiers,imageLinks,publishedDate))')+(CFG.googleKey?'&key='+encodeURIComponent(CFG.googleKey):'');
-  const r=await fetch(u);
-  if(!r.ok){let m='';try{m=((await r.json()).error||{}).message||''}catch(e){}throw Object.assign(new Error(m||('HTTP '+r.status)),{status:r.status})}
-  return((await r.json()).items||[]).map(gbItem).filter(x=>x.title)}
-/* backup source: Open Library (free, no key) */
+/* ---------- book lookup (Open Library) + real covers ---------- */
+/* Open Library (free, no key) */
 async function olSearch(q,max){
   const m=/^intitle:(.*?)(?: inauthor:(.*))?$/.exec(q);
   const p=new URLSearchParams(m?{title:m[1],...(m[2]?{author:m[2]}:{})}:{q});
@@ -1481,10 +1511,7 @@ async function olSearch(q,max){
   return((await r.json()).docs||[]).map(d=>({title:d.title||'',author:(d.author_name||[]).slice(0,2).join(', '),pages:d.number_of_pages_median>0?d.number_of_pages_median:null,descr:'',
     isbn:(d.isbn||[]).find(x=>x.length===13)||(d.isbn||[])[0]||'',img:d.cover_i?'https://covers.openlibrary.org/b/id/'+d.cover_i+'-M.jpg':'',year:String(d.first_publish_year||'')})).filter(x=>x.title)}
 async function gbSearch(q,max){
-  let first=null;
-  try{const l=await gbOnly(q,max);if(l.length)return l;first=[]}catch(e){first=e}
-  try{const l=await olSearch(q,max);if(l.length||Array.isArray(first))return l}catch(e2){}
-  if(Array.isArray(first))return first;throw first}
+  try{return await olSearch(q,max)}catch(e){await sleep(700);return await olSearch(q,max)}}
 const norm=t=>String(t||'').toLowerCase().replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
 function bestHit(list,b){const t=norm(b.title);return list.find(x=>norm(x.title)===t)||list.find(x=>norm(x.title).startsWith(t)||t.startsWith(norm(x.title)))||list[0]}
 async function enrich(b){
@@ -1507,12 +1534,14 @@ const olUrl=b=>b.isbn?'https://covers.openlibrary.org/b/isbn/'+b.isbn+'-M.jpg?de
 let gT=0,gSeq=0;
 const gRes=()=>$('#gRes');
 function gMsg(t){const r=gRes();r.textContent='';const p=document.createElement('p');p.className='hint';p.textContent=t;r.append(p);r.hidden=false}
-async function gRun(){
-  const q=$('#gSearch').value.trim();const my=++gSeq;if(q.length<2){gRes().hidden=true;return}
+async function gRun(auto){
+  let q=$('#gSearch').value.trim();const my=++gSeq;if(q.length<2){gRes().hidden=true;return}
+  {const z=q.replace(/[-\s]/g,'');if(/^(97[89]\d{10}|\d{9}[\dXx])$/.test(z))q='isbn:'+z}
   gMsg('Searching…');
   try{
     const list=await gbSearch(q,8);if(my!==gSeq)return;
-    if(!list.length){gMsg('No matches. You can still type the details yourself.');return}
+    if(!list.length){gMsg(auto?'No book found for that barcode. You can type the details yourself.':'No matches. You can still type the details yourself.');return}
+    if(auto){gPick(list[0]);gRes().hidden=true;toast('Found: '+list[0].title);return}
     const r=gRes();r.textContent='';
     list.forEach(h=>{
       const b=document.createElement('button');b.type='button';b.className='gr';
@@ -1531,18 +1560,74 @@ function syncCover(){const im=$('#fImg'),has=!!draft.img;$('#fUpload').textConte
 $('#gSearch').oninput=()=>{clearTimeout(gT);gT=setTimeout(gRun,450)};
 $('#gSearch').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(gT);gRun()}};
 $('#fUpload').onclick=()=>$('#fFile').click();
-$('#fFile').onchange=async e=>{
+async function pickCoverFile(e){
   const f=e.target.files[0];e.target.value='';if(!f)return;
   try{
     const url=URL.createObjectURL(f);
     const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('decode'));i.src=url});
-    URL.revokeObjectURL(url);
-    const sc=Math.min(1,420/Math.max(img.naturalWidth,img.naturalHeight)),w=Math.max(1,Math.round(img.naturalWidth*sc)),h=Math.max(1,Math.round(img.naturalHeight*sc));
-    const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);
-    let q=.82,d=c.toDataURL('image/jpeg',q);while(d.length>150000&&q>.4){q-=.1;d=c.toDataURL('image/jpeg',q)}
-    if(d.length>=200000)throw new Error('big');
-    draft.img=d;draft.isbn=draft.isbn||'';aspects.set(d,w/h);syncCover();
-  }catch(err){toast('Could not use that picture. Try a JPG or PNG.')}};
+    openCrop(img,url);
+  }catch(err){toast('Could not use that picture. Try a JPG or PNG.')}}
+$('#fFile').onchange=pickCoverFile;$('#fShotFile').onchange=pickCoverFile;
+$('#fShot').onclick=()=>$('#fShotFile').click();
+function finishCover(img,sx,sy,sw,sh){
+  const sc=Math.min(1,420/Math.max(sw,sh)),w=Math.max(1,Math.round(sw*sc)),h=Math.max(1,Math.round(sh*sc));
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(img,sx,sy,sw,sh,0,0,w,h);
+  let q=.82,d=c.toDataURL('image/jpeg',q);while(d.length>150000&&q>.4){q-=.1;d=c.toDataURL('image/jpeg',q)}
+  if(d.length>=200000){toast('That picture is too large to save. Try a smaller one.');return}
+  draft.img=d;aspects.set(d,w/h);syncCover()}
+/* crop tool (touch friendly) */
+let cropImg=null,cropUrl='',cr={x:0,y:0,w:1,h:1};
+const clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
+function paintCrop(){const b=$('#cropBox');b.style.left=cr.x+'px';b.style.top=cr.y+'px';b.style.width=cr.w+'px';b.style.height=cr.h+'px'}
+function openCrop(img,url){
+  cropImg=img;cropUrl=url;const cv=$('#cropCv');
+  const sc=Math.min(Math.min(innerWidth-64,440)/img.naturalWidth,Math.round(innerHeight*.5)/img.naturalHeight,1);
+  cv.width=Math.max(60,Math.round(img.naturalWidth*sc));cv.height=Math.max(60,Math.round(img.naturalHeight*sc));
+  cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+  cr={x:cv.width*.05,y:cv.height*.05,w:cv.width*.9,h:cv.height*.9};paintCrop();show('#cropM')}
+function dropCrop(){if(cropUrl)URL.revokeObjectURL(cropUrl);cropImg=null;cropUrl=''}
+$('#cropBox').addEventListener('pointerdown',e=>{
+  e.preventDefault();const cv=$('#cropCv'),h=e.target.dataset.h||'',sx=e.clientX,sy=e.clientY,o={...cr},M=48;
+  const mv=ev=>{const dx=ev.clientX-sx,dy=ev.clientY-sy,n={...o};
+    if(!h){n.x=clampN(o.x+dx,0,cv.width-o.w);n.y=clampN(o.y+dy,0,cv.height-o.h)}
+    else{
+      if(h.includes('l')){const nx=clampN(o.x+dx,0,o.x+o.w-M);n.w=o.w+(o.x-nx);n.x=nx}
+      if(h.includes('r'))n.w=clampN(o.w+dx,M,cv.width-o.x);
+      if(h.includes('t')){const ny=clampN(o.y+dy,0,o.y+o.h-M);n.h=o.h+(o.y-ny);n.y=ny}
+      if(h.includes('b'))n.h=clampN(o.h+dy,M,cv.height-o.y)}
+    cr=n;paintCrop()};
+  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up)};
+  addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)});
+$('#cropGo').onclick=()=>{if(!cropImg)return;const cv=$('#cropCv'),k=cropImg.naturalWidth/cv.width,img=cropImg;hide('#cropM');finishCover(img,Math.round(cr.x*k),Math.round(cr.y*k),Math.max(1,Math.round(cr.w*k)),Math.max(1,Math.round(cr.h*k)))};
+$('#cropAll').onclick=()=>{if(!cropImg)return;const img=cropImg;hide('#cropM');finishCover(img,0,0,img.naturalWidth,img.naturalHeight)};
+/* barcode scanner for the ISBN */
+let scanStream=null,scanOff=null;
+const isbn13ok=c=>{let t=0;for(let i=0;i<12;i++)t+=(+c[i])*(i%2?3:1);return(10-t%10)%10===+c[12]};
+const isIsbnCode=c=>/^97[89]\d{10}$/.test(c)&&isbn13ok(c);
+function loadZx(){return window.ZXing?Promise.resolve():new Promise((res,rej)=>{const t=document.createElement('script');t.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';t.onload=res;t.onerror=()=>rej(new Error('lib'));document.head.append(t)})}
+function stopScan(){try{scanOff&&scanOff()}catch(e){}scanOff=null;if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null}const v=$('#scanVid');v.pause&&v.pause();v.srcObject=null}
+function gotIsbn(c){stopScan();hide('#scanM');if(navigator.vibrate)navigator.vibrate(60);$('#gSearch').value=c;draft.isbn=c;gRun(true)}
+async function openScan(){
+  $('#scanErr').textContent='';show('#scanM');const v=$('#scanVid');
+  try{
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nocam');
+    let native=false;
+    try{native='BarcodeDetector' in window&&(await BarcodeDetector.getSupportedFormats()).includes('ean_13')}catch(e){}
+    if(!native)await loadZx();
+    if($('#scanM').hidden)return;
+    scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+    if($('#scanM').hidden){stopScan();return}
+    v.srcObject=scanStream;await v.play();
+    let detect;
+    if(native){const det=new BarcodeDetector({formats:['ean_13']});detect=async()=>(await det.detect(v)).map(x=>x.rawValue)}
+    else{const h=new Map();h.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.EAN_13]);h.set(ZXing.DecodeHintType.TRY_HARDER,true);const rd=new ZXing.BrowserMultiFormatReader(h),cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+      detect=async()=>{const w=v.videoWidth,hh=v.videoHeight;if(!w)return[];const k=Math.min(1,1100/Math.max(w,hh));cv.width=Math.round(w*k);cv.height=Math.round(hh*k);cx.drawImage(v,0,0,cv.width,cv.height);
+        try{return[rd.decodeBitmap(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(cv,false)))).getText()]}catch(e){return[]}}}
+    let on=true;scanOff=()=>{on=false};
+    const loop=async()=>{if(!on)return;try{if(v.readyState>=2){const c=(await detect()).find(isIsbnCode);if(c){gotIsbn(c);return}}}catch(e){}setTimeout(loop,220)};loop();
+  }catch(e){$('#scanErr').textContent=camMsg(e)}}
+const camMsg=e=>e&&e.name==='NotAllowedError'?'Camera access is blocked. Allow the camera for this site in your browser settings, or type the ISBN into the search box.':'Could not start the camera. You can type the ISBN into the search box instead.';
+$('#gScan').onclick=openScan;
 $('#fImgClear').onclick=()=>{draft.img='';draft.face=false;$('#fFace').checked=false;syncCover()};
 $('#fFace').onchange=()=>{draft.face=$('#fFace').checked};
 /* real covers on the 3D shelf: loaded with CORS so WebGL may use them; anything that fails falls back to a title card */
@@ -1844,7 +1929,7 @@ function toast(msg,undo){$('#tMsg').textContent=msg;$('#toast').hidden=false;$('
 /* ---------- add / edit form ---------- */
 let draft=null,editing=null,lastFocus=null,pv=0;
 function show(id){lastFocus=document.activeElement;$(id).hidden=false}
-function hide(id){$(id).hidden=true;lastFocus&&lastFocus.focus&&lastFocus.focus()}
+function hide(id){$(id).hidden=true;if(id==='#scanM')stopScan();if(id==='#cropM')dropCrop();lastFocus&&lastFocus.focus&&lastFocus.focus()}
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>hide('#'+b.closest('.modal').id));
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('pointerdown',e=>{if(e.target===m)hide('#'+m.id)}));
 function openForm(i){
@@ -1996,7 +2081,7 @@ menu.addEventListener('keydown',e=>{const items=[...menu.querySelectorAll('butto
   if(e.key==='ArrowDown'){e.preventDefault();items[(i+1)%items.length].focus()}else if(e.key==='ArrowUp'){e.preventDefault();items[(i-1+items.length)%items.length].focus()}});
 $('#sort').onchange=()=>{const i=selIdx();build();if(i!=null)open(byIdx(i))};
 addEventListener('keydown',e=>{
-  if(e.key==='Escape'){if(openDD)closeDD(true);else if(!$('#sortMenu').hidden)closeMenu(true);else if(!mm.hidden)closeMore(true);else if(!$('#bulkM').hidden)hide('#bulkM');else if(!$('#claimM').hidden)hide('#claimM');else if(!$('#loginM').hidden)hide('#loginM');else if(!$('#wishM').hidden)hide('#wishM');else if(!$('#editM').hidden)hide('#editM');else if(!$('#formM').hidden)hide('#formM');else close()}
+  if(e.key==='Escape'){if(openDD)closeDD(true);else if(!$('#sortMenu').hidden)closeMenu(true);else if(!mm.hidden)closeMore(true);else if(!$('#bulkM').hidden)hide('#bulkM');else if(!$('#cropM').hidden)hide('#cropM');else if(!$('#scanM').hidden)hide('#scanM');else if(!$('#claimM').hidden)hide('#claimM');else if(!$('#loginM').hidden)hide('#loginM');else if(!$('#wishM').hidden)hide('#wishM');else if(!$('#editM').hidden)hide('#editM');else if(!$('#formM').hidden)hide('#formM');else close()}
   else if(e.key==='+'&&(!ONLINE||isOwner)&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&$('#formM').hidden){e.preventDefault();openForm(null)}
 });
 
